@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rdas-config
+  namespace: rdas
+data:
+  SPRING_PROFILES_ACTIVE: "k8s"
+  RDAS_REDIS_ENABLED: "true"
+  REDIS_HOST: "rdas-redis"
+  REDIS_PORT: "6379"
+  # Daily refresh of the slow-changing dataset.
+  RDAS_REFRESH_INTERVAL_MS: "86400000"
+  # Point at the live upstream in real environments; override per-cluster as needed.
+  RDAS_SOAP_BASE_URL: "http://webservices.oorsprong.org/websamples.countryinfo/CountryInfoService.wso"

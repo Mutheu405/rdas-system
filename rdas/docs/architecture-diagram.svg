@@ -1,0 +1,428 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 980" role="img" aria-labelledby="title desc">
+  <title id="title">Reference Data Aggregation Service high level architecture</title>
+  <desc id="desc">RDAS serves REST reads from immutable in-memory snapshots while a scheduled refresh path synchronizes with a SOAP provider through resilient bulk calls.</desc>
+
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="coreFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6fff4"/>
+      <stop offset="1" stop-color="#fbfff8"/>
+    </linearGradient>
+    <linearGradient id="panelBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f7ff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="panelPurple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf7ff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrowDark" markerWidth="11" markerHeight="11" refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3.5 L0,7 Z" fill="#111827"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="11" markerHeight="11" refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3.5 L0,7 Z" fill="#0f4aa8"/>
+    </marker>
+    <marker id="arrowPurple" markerWidth="11" markerHeight="11" refX="9" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,3.5 L0,7 Z" fill="#5b21b6"/>
+    </marker>
+    <style>
+      *{box-sizing:border-box}
+      svg{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:url(#page)}
+      .title{font-size:34px;font-weight:800;fill:#0f172a;letter-spacing:.4px}
+      .subtitle{font-size:18px;font-weight:600;fill:#475569;font-style:italic}
+      .panel-title{font-size:16px;font-weight:800;fill:#123c13;letter-spacing:.3px}
+      .panel-title-blue{font-size:15px;font-weight:800;fill:#0f4aa8;letter-spacing:.3px}
+      .panel-title-purple{font-size:15px;font-weight:800;fill:#3b1689;letter-spacing:.3px}
+      .panel-title-red{font-size:15px;font-weight:800;fill:#b42318;letter-spacing:.3px}
+      .label{font-size:14px;font-weight:800;fill:#111827}
+      .small-label{font-size:12px;font-weight:700;fill:#1f2937}
+      .body{font-size:12px;font-weight:600;fill:#334155}
+      .muted{font-size:11px;font-weight:600;fill:#64748b}
+      .tiny{font-size:10px;font-weight:700;fill:#475569}
+      .box{rx:9;stroke-width:1.6;filter:url(#softShadow)}
+      .edge{stroke:#111827;stroke-width:1.7;fill:none;marker-end:url(#arrowDark)}
+      .edge-blue{stroke:#0f4aa8;stroke-width:1.8;fill:none;marker-end:url(#arrowBlue)}
+      .edge-purple{stroke:#5b21b6;stroke-width:1.7;fill:none;marker-end:url(#arrowPurple)}
+      .edge-dashed{stroke:#111827;stroke-width:1.6;stroke-dasharray:8 7;fill:none;marker-end:url(#arrowDark)}
+      .edge-purple-dashed{stroke:#5b21b6;stroke-width:1.6;stroke-dasharray:8 7;fill:none;marker-end:url(#arrowPurple)}
+      .step{fill:#3b1689}
+      .check{fill:#2f9e44}
+      .icon-stroke{stroke:#111827;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .icon-blue{stroke:#0f4aa8;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .icon-green{stroke:#2f6b25;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .icon-purple{stroke:#5b21b6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+      .icon-red{stroke:#b42318;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
+    </style>
+  </defs>
+
+  <rect width="1600" height="980" fill="url(#page)"/>
+
+  <text x="800" y="42" text-anchor="middle" class="title">REFERENCE DATA AGGREGATION SERVICE (RDAS) - HIGH LEVEL ARCHITECTURE</text>
+  <text x="800" y="76" text-anchor="middle" class="subtitle">Hybrid caching - resilient SOAP integration - graceful degradation - offline testable with WireMock</text>
+
+  <!-- Consuming channels -->
+  <g transform="translate(28 105)">
+    <rect width="235" height="292" rx="10" fill="url(#panelBlue)" stroke="#0f4aa8" stroke-width="1.8" filter="url(#shadow)"/>
+    <text x="118" y="30" text-anchor="middle" class="panel-title-blue">CONSUMING CHANNELS</text>
+    <line x1="0" y1="65" x2="235" y2="65" stroke="#93b4e8"/>
+    <line x1="0" y1="122" x2="235" y2="122" stroke="#93b4e8"/>
+    <line x1="0" y1="179" x2="235" y2="179" stroke="#93b4e8"/>
+    <line x1="0" y1="236" x2="235" y2="236" stroke="#93b4e8"/>
+
+    <g transform="translate(24 76)">
+      <rect x="6" y="-14" width="20" height="40" rx="3" fill="none" stroke="#111827" stroke-width="3"/>
+      <circle cx="16" cy="21" r="1.8" fill="#111827"/>
+      <text x="58" y="9" class="label">Mobile Applications</text>
+    </g>
+    <g transform="translate(24 133)">
+      <circle cx="16" cy="3" r="20" fill="none" stroke="#111827" stroke-width="3"/>
+      <path d="M-3 3 H35 M16 -17 C8 -8 8 14 16 23 M16 -17 C24 -8 24 14 16 23" class="icon-stroke"/>
+      <text x="58" y="9" class="label">Web Applications</text>
+    </g>
+    <g transform="translate(24 190)">
+      <path d="M0 0 L16 -12 L32 0 M5 2 L15 13 M27 2 L17 13 M11 7 H22" class="icon-stroke"/>
+      <text x="58" y="9" class="label">Partner APIs</text>
+    </g>
+    <g transform="translate(24 247)">
+      <rect x="0" y="-14" width="36" height="27" rx="2" fill="none" stroke="#111827" stroke-width="3"/>
+      <path d="M12 20 H24 M18 13 V20 M14 -1 L18 -5 L22 -1 L20 5 L16 5 Z" class="icon-stroke"/>
+      <text x="58" y="4" class="label">Internal Operations</text>
+      <text x="58" y="23" class="label">Portals</text>
+    </g>
+  </g>
+
+  <!-- Read path explainer -->
+  <g transform="translate(28 432)">
+    <rect width="255" height="286" rx="10" fill="#ffffff" stroke="#0f4aa8" stroke-width="1.8" filter="url(#shadow)"/>
+    <text x="128" y="28" text-anchor="middle" class="panel-title-blue">NORMAL READ PATH</text>
+    <text x="128" y="48" text-anchor="middle" class="panel-title-blue">(No SOAP Calls)</text>
+    <g class="body">
+      <circle cx="22" cy="80" r="10" fill="#0f4aa8"/><text x="22" y="84" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">1</text><text x="42" y="84">Client sends request</text>
+      <circle cx="22" cy="106" r="10" fill="#0f4aa8"/><text x="22" y="110" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">2</text><text x="42" y="110">RDAS validates request</text>
+      <circle cx="22" cy="132" r="10" fill="#0f4aa8"/><text x="22" y="136" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">3</text><text x="42" y="136">Read immutable snapshot</text>
+      <circle cx="22" cy="158" r="10" fill="#0f4aa8"/><text x="22" y="162" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">4</text><text x="42" y="162">Use Caffeine for derived data</text>
+      <circle cx="22" cy="184" r="10" fill="#0f4aa8"/><text x="22" y="188" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">5</text><text x="42" y="188">Filter, sort, paginate</text>
+      <circle cx="22" cy="210" r="10" fill="#0f4aa8"/><text x="22" y="214" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">6</text><text x="42" y="214">Attach freshness metadata</text>
+      <circle cx="22" cy="236" r="10" fill="#0f4aa8"/><text x="22" y="240" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">7</text><text x="42" y="240">Return REST/JSON response</text>
+    </g>
+  </g>
+
+  <!-- Main service boundary -->
+  <g transform="translate(355 105)">
+    <rect width="575" height="650" rx="14" fill="url(#coreFill)" stroke="#1b5e20" stroke-width="2.1" filter="url(#shadow)"/>
+    <text x="288" y="34" text-anchor="middle" font-size="20" font-weight="800" fill="#145214">RDAS - Spring Boot 3 / Java 17</text>
+
+    <rect x="28" y="58" width="519" height="76" rx="8" fill="#ffffff" stroke="#1b5e20" stroke-width="1.4"/>
+    <g transform="translate(55 96)">
+      <rect x="-16" y="-20" width="38" height="38" rx="3" fill="#2f6b25"/>
+      <path d="M-8 -10 H13 M-8 0 H4 M-8 10 H13 M-2 -15 V15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <text x="50" y="-4" class="small-label">REST</text>
+      <text x="50" y="15" class="small-label">Controllers</text>
+    </g>
+    <g transform="translate(222 96)">
+      <path d="M0 -25 L24 -14 V5 C24 21 8 29 0 32 C-8 29 -24 21 -24 5 V-14 Z" fill="#2f6b25"/>
+      <path d="M-11 1 L-2 10 L13 -10" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <text x="48" y="-11" class="small-label">Validation &amp;</text>
+      <text x="48" y="7" class="small-label">Global Exception</text>
+      <text x="48" y="25" class="small-label">Handling</text>
+    </g>
+    <g transform="translate(422 96)">
+      <path d="M-23 -19 C-10 -22 -5 -16 0 -12 C5 -16 10 -22 23 -19 V21 C10 18 5 20 0 25 C-5 20 -10 18 -23 21 Z" fill="none" stroke="#2f6b25" stroke-width="4"/>
+      <path d="M0 -12 V25" stroke="#2f6b25" stroke-width="3"/>
+      <text x="44" y="-4" class="small-label">OpenAPI</text>
+      <text x="44" y="15" class="small-label">Documentation</text>
+    </g>
+
+    <path d="M288 134 V172" class="edge"/>
+
+    <rect x="28" y="172" width="519" height="72" rx="9" fill="#ecfce5" stroke="#2f6b25" stroke-width="1.6"/>
+    <text x="288" y="204" text-anchor="middle" class="panel-title">Country Query Service</text>
+    <text x="288" y="225" text-anchor="middle" class="body">(Filter - Sort - Paginate - Map DTOs)</text>
+
+    <path d="M120 244 V282" class="edge"/>
+    <path d="M335 244 V282" class="edge"/>
+
+    <g transform="translate(28 282)">
+      <rect width="190" height="184" rx="9" fill="#f1fbea" stroke="#2f6b25" stroke-width="1.5"/>
+      <rect x="10" y="12" width="32" height="26" rx="5" fill="#2f6b25"/>
+      <text x="26" y="31" text-anchor="middle" fill="#fff" font-weight="800" font-size="14">L1</text>
+      <text x="55" y="31" class="small-label">In-memory Snapshot</text>
+      <text x="55" y="50" class="muted">AtomicReference</text>
+      <g transform="translate(52 92)">
+        <circle cx="0" cy="0" r="25" fill="none" stroke="#2f6b25" stroke-width="4"/>
+        <path d="M0 0 L13 -13 M-18 0 H-10 M0 -18 V-10 M14 0 H20" class="icon-green"/>
+      </g>
+      <text x="22" y="128" class="body">- O(1) ISO lookup</text>
+      <text x="22" y="150" class="body">- Immutable indexed model</text>
+      <text x="22" y="172" class="body">- Swapped atomically</text>
+    </g>
+
+    <g transform="translate(260 282)">
+      <rect width="190" height="184" rx="9" fill="#fff7ed" stroke="#ea7f22" stroke-width="1.5"/>
+      <rect x="10" y="12" width="32" height="26" rx="5" fill="#ea7f22"/>
+      <text x="26" y="31" text-anchor="middle" fill="#fff" font-weight="800" font-size="13">DER</text>
+      <text x="55" y="31" class="small-label">Caffeine Cache</text>
+      <text x="55" y="50" class="muted">Derived read models</text>
+      <g transform="translate(54 92)">
+        <path d="M-25 -12 L0 -25 L25 -12 L0 1 Z" fill="#ea7f22"/>
+        <path d="M-25 0 L0 -13 L25 0 L0 13 Z" fill="#ef9a45"/>
+        <path d="M-25 12 L0 -1 L25 12 L0 25 Z" fill="#f2b36a"/>
+      </g>
+      <text x="22" y="128" class="body">- Currency peer groups</text>
+      <text x="22" y="150" class="body">- Continents/currencies/languages</text>
+      <text x="22" y="172" class="body">- Evicted after refresh</text>
+    </g>
+
+    <path d="M218 374 H260" class="edge"/>
+    <text x="226" y="362" class="tiny">derived</text>
+
+    <g transform="translate(462 300)">
+      <rect width="90" height="145" rx="8" fill="#fff8eb" stroke="#ea7f22" stroke-width="1.5"/>
+      <text x="45" y="24" text-anchor="middle" class="small-label">Graceful</text>
+      <text x="45" y="41" text-anchor="middle" class="small-label">Degradation</text>
+      <line x1="12" y1="52" x2="78" y2="52" stroke="#f0b36d"/>
+      <text x="13" y="72" class="tiny">If Redis or</text>
+      <text x="13" y="87" class="tiny">SOAP fails:</text>
+      <text x="13" y="108" class="tiny">- serve L1</text>
+      <text x="13" y="124" class="tiny">- mark stale</text>
+      <text x="13" y="140" class="tiny">- alert on age</text>
+    </g>
+
+    <g transform="translate(86 505)">
+      <rect width="360" height="118" rx="9" fill="#eef6ff" stroke="#2a69c7" stroke-width="1.5"/>
+      <g transform="translate(35 47)">
+        <path d="M-19 -18 C-2 -27 21 -20 22 3 C23 26 -1 29 -9 18 C-16 26 -31 21 -30 5 C-29 -8 -24 -14 -19 -18 Z" fill="#2a69c7"/>
+        <path d="M-8 -19 C-14 -7 -13 7 -8 18 M8 -18 C13 -6 13 7 8 18 M-21 0 H20" stroke="#fff" stroke-width="2" fill="none"/>
+      </g>
+      <text x="78" y="34" class="panel-title-blue">Redis (Optional L2)</text>
+      <text x="78" y="55" class="small-label" fill="#0f4aa8">Shared Snapshot + Distributed Lock</text>
+      <text x="24" y="82" class="body">- Warm startup across pods</text>
+      <text x="205" y="82" class="body">- Versioned snapshot TTL</text>
+      <text x="24" y="104" class="body">- Single-flight refresh lock</text>
+      <text x="205" y="104" class="body">- No-op fallback available</text>
+    </g>
+
+    <path d="M123 466 V505" class="edge"/>
+    <text x="133" y="492" class="tiny">adopt / publish</text>
+    <path d="M347 466 V505" class="edge"/>
+  </g>
+
+  <!-- Channel to service arrow -->
+  <path d="M263 252 H352" class="edge-blue"/>
+  <circle cx="305" cy="252" r="12" fill="#0f4aa8"/>
+  <text x="305" y="257" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+  <text x="284" y="230" class="small-label">REST / JSON</text>
+  <text x="294" y="248" class="small-label">HTTPS</text>
+
+  <!-- Refresh path -->
+  <g transform="translate(985 105)">
+    <rect width="350" height="640" rx="13" fill="url(#panelPurple)" stroke="#5b21b6" stroke-width="2" filter="url(#shadow)"/>
+    <text x="175" y="28" text-anchor="middle" class="panel-title-purple">SCHEDULED REFRESH / SYNCHRONIZATION PATH</text>
+    <text x="175" y="48" text-anchor="middle" class="small-label" fill="#3b1689">(Startup, Schedule, or Admin Trigger)</text>
+    <text x="175" y="66" text-anchor="middle" class="small-label" fill="#3b1689">RDAS internal background service code</text>
+
+    <line x1="34" y1="88" x2="34" y2="548" stroke="#5b21b6" stroke-width="2"/>
+
+    <g transform="translate(0 0)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">1</text>
+      <path d="M85 62 v-10 a12 12 0 0 1 24 0 v10 M76 62 h42 v36 h-42 z" fill="#374151"/>
+      <circle cx="97" cy="80" r="4" fill="#fff"/><path d="M97 84 V91" stroke="#fff" stroke-width="3"/>
+      <text x="132" y="78" class="label">Acquire Redis Lock</text>
+      <text x="132" y="98" class="body">Only one pod refreshes at a time</text>
+    </g>
+
+    <g transform="translate(0 72)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">2</text>
+      <circle cx="97" cy="80" r="21" fill="none" stroke="#374151" stroke-width="3"/>
+      <path d="M97 80 L110 68 M83 80 H78 M97 66 V60 M111 80 H116" class="icon-stroke"/>
+      <text x="132" y="78" class="label">Bulk-call Budget</text>
+      <text x="132" y="98" class="body">3 SOAP calls per refresh, not per read</text>
+    </g>
+
+    <g transform="translate(0 144)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">3</text>
+      <path d="M97 55 L119 65 V82 C119 98 105 106 97 109 C89 106 75 98 75 82 V65 Z" fill="#374151"/>
+      <path d="M87 80 L95 88 L109 70" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="132" y="78" class="label">Resilience4j</text>
+      <text x="132" y="98" class="body">Timeout + Retry + Circuit Breaker</text>
+    </g>
+
+    <g transform="translate(0 216)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">4</text>
+      <path d="M77 80 A20 20 0 0 1 111 66 M111 66 H99 M111 66 V54 M117 80 A20 20 0 0 1 83 94 M83 94 H95 M83 94 V106" class="icon-stroke"/>
+      <text x="132" y="78" class="label">SOAP Client</text>
+      <text x="132" y="98" class="body">Fetch countries, continents, currencies</text>
+    </g>
+
+    <g transform="translate(0 288)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">5</text>
+      <rect x="78" y="58" width="38" height="45" rx="3" fill="none" stroke="#374151" stroke-width="3"/>
+      <path d="M87 72 H107 M87 84 H107 M87 96 H99 M83 72 L86 75 L91 68" class="icon-stroke"/>
+      <text x="132" y="78" class="label">Validate &amp; Build Snapshot</text>
+      <text x="132" y="98" class="body">Ensure complete, consistent data</text>
+    </g>
+
+    <g transform="translate(0 360)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">6</text>
+      <path d="M75 63 C75 55 119 55 119 63 V99 C119 107 75 107 75 99 Z" fill="#374151"/>
+      <path d="M75 63 C75 71 119 71 119 63 M75 81 C75 89 119 89 119 81" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="132" y="78" class="label">Publish to Redis L2</text>
+      <text x="132" y="98" class="body">Update versioned shared snapshot</text>
+    </g>
+
+    <g transform="translate(0 432)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">7</text>
+      <path d="M102 54 L80 85 H96 L88 110 L116 75 H100 Z" fill="#374151"/>
+      <text x="132" y="78" class="label">Refresh L1 Caches</text>
+      <text x="132" y="98" class="body">Atomic swap + evict derived cache</text>
+    </g>
+
+    <g transform="translate(0 504)">
+      <circle cx="34" cy="84" r="13" class="step"/><text x="34" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">8</text>
+      <path d="M79 62 L97 48 L115 62 V101 H79 Z M90 101 V78 H104 V101" fill="#374151"/>
+      <text x="132" y="78" class="label">Release Lock</text>
+      <text x="132" y="98" class="body">Other pods adopt the latest snapshot</text>
+    </g>
+  </g>
+
+  <!-- Refresh to core and provider edges -->
+  <path d="M985 625 C935 625 935 690 805 690" class="edge-purple-dashed"/>
+  <rect x="832" y="627" width="128" height="34" rx="6" fill="#ffffff" stroke="#b79df2" stroke-width="1"/>
+  <text x="896" y="641" text-anchor="middle" class="tiny" fill="#3b1689">internal refresh</text>
+  <text x="896" y="655" text-anchor="middle" class="tiny" fill="#3b1689">updates L1 / L2</text>
+  <path d="M1335 300 H1410" class="edge-dashed"/>
+  <path d="M1410 300 H1338" class="edge-dashed"/>
+  <text x="1352" y="276" class="small-label">SOAP / XML</text>
+  <text x="1360" y="295" class="small-label">HTTPS</text>
+
+  <!-- SOAP provider -->
+  <g transform="translate(1415 178)">
+    <rect width="155" height="375" rx="11" fill="#fffafa" stroke="#c81e1e" stroke-width="1.8" filter="url(#shadow)"/>
+    <text x="78" y="28" text-anchor="middle" class="panel-title-red">CONFIGURABLE</text>
+    <text x="78" y="50" text-anchor="middle" class="panel-title-red">SOAP PROVIDER</text>
+    <g transform="translate(78 95)">
+      <circle r="25" fill="none" stroke="#111827" stroke-width="4"/>
+      <path d="M-24 0 H24 M0 -25 C-10 -12 -10 12 0 25 M0 -25 C10 -12 10 12 0 25" class="icon-stroke"/>
+    </g>
+    <text x="78" y="150" text-anchor="middle" class="label">PRODUCTION</text>
+    <text x="78" y="174" text-anchor="middle" class="body">Live SOAP Service</text>
+    <text x="78" y="194" text-anchor="middle" class="body">CountryInfo</text>
+    <g transform="translate(78 242)">
+      <rect x="-28" y="-20" width="56" height="40" rx="4" fill="none" stroke="#111827" stroke-width="4"/>
+      <path d="M-17 -6 H17 M-17 8 H17 M-26 24 H26" class="icon-stroke"/>
+    </g>
+    <line x1="22" y1="270" x2="133" y2="270" stroke="#c81e1e" stroke-dasharray="8 6" stroke-width="1.5"/>
+    <text x="78" y="300" text-anchor="middle" class="label">LOCAL / TEST</text>
+    <text x="78" y="324" text-anchor="middle" class="body">WireMock SOAP Stub</text>
+    <text x="78" y="344" text-anchor="middle" class="body">Offline Execution</text>
+    <text x="78" y="368" text-anchor="middle" font-size="34" font-weight="900" fill="#2a69c7">WM</text>
+  </g>
+
+  <!-- Observability -->
+  <g transform="translate(302 790)">
+    <rect width="680" height="72" rx="10" fill="#fff" stroke="#5b21b6" stroke-width="1.7" filter="url(#shadow)"/>
+    <text x="340" y="28" text-anchor="middle" class="panel-title-purple">OBSERVABILITY &amp; OPERATIONS</text>
+    <g transform="translate(38 49)">
+      <path d="M0 -8 C10 -25 31 -15 28 2 C25 18 6 20 0 8 C-8 20 -27 18 -30 2 C-33 -15 -10 -25 0 -8 Z" fill="#2f9e44"/>
+      <text x="44" y="-5" class="small-label">Spring Boot</text><text x="44" y="12" class="small-label">Actuator</text>
+    </g>
+    <g transform="translate(188 49)">
+      <circle cx="0" cy="0" r="17" fill="#2f9e44"/>
+      <path d="M-12 1 H-5 L0 -9 L6 10 L11 1 H17" stroke="#fff" stroke-width="3" fill="none"/>
+      <text x="36" y="-5" class="small-label">Health &amp;</text><text x="36" y="12" class="small-label">Readiness</text>
+    </g>
+    <g transform="translate(335 49)">
+      <rect x="-18" y="-5" width="7" height="19" fill="#374151"/><rect x="-6" y="-15" width="7" height="29" fill="#374151"/><rect x="6" y="-25" width="7" height="39" fill="#374151"/>
+      <text x="32" y="-5" class="small-label">Metrics</text><text x="32" y="12" class="small-label">Prometheus</text>
+    </g>
+    <g transform="translate(488 49)">
+      <path d="M-14 -22 H6 L18 -10 V20 H-14 Z M6 -22 V-10 H18" fill="none" stroke="#374151" stroke-width="3"/>
+      <text x="35" y="-5" class="small-label">Structured</text><text x="35" y="12" class="small-label">Logs</text>
+    </g>
+    <g transform="translate(625 49)">
+      <path d="M-11 10 H11 M-16 5 C-10 0 -12 -16 0 -20 C12 -16 10 0 16 5 Z M-4 14 C-2 18 2 18 4 14" fill="#374151"/>
+      <text x="28" y="4" class="small-label">Alerts</text>
+    </g>
+  </g>
+
+  <path d="M690 755 V790" class="edge-purple-dashed"/>
+  <path d="M1025 690 C1025 820 982 826 982 826" class="edge-purple-dashed"/>
+
+  <!-- Design points -->
+  <g transform="translate(1360 612)">
+    <rect width="210" height="250" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.4" filter="url(#shadow)"/>
+    <text x="105" y="28" text-anchor="middle" class="label">KEY DESIGN POINTS</text>
+    <g class="body">
+      <circle cx="22" cy="56" r="6" class="check"/><path d="M18 55 L21 59 L27 51" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="36" y="54">Normal reads never call</text><text x="36" y="70">SOAP or Redis.</text>
+      <circle cx="22" cy="92" r="6" class="check"/><path d="M18 91 L21 95 L27 87" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="36" y="90">Admin refresh is protected</text><text x="36" y="106">by API key security.</text>
+      <circle cx="22" cy="128" r="6" class="check"/><path d="M18 127 L21 131 L27 123" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="36" y="126">Redis enables warm pods</text><text x="36" y="142">and single-flight refresh.</text>
+      <circle cx="22" cy="164" r="6" class="check"/><path d="M18 163 L21 167 L27 159" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="36" y="162">Graceful degradation serves</text><text x="36" y="178">last-known-good data.</text>
+      <circle cx="22" cy="200" r="6" class="check"/><path d="M18 199 L21 203 L27 195" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="36" y="198">WireMock supports offline</text><text x="36" y="214">development and testing.</text>
+    </g>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(28 742)">
+    <rect width="245" height="120" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.3" filter="url(#shadow)"/>
+    <text x="122" y="24" text-anchor="middle" class="label">LEGEND</text>
+    <path d="M20 45 H72" class="edge"/>
+    <text x="82" y="49" class="body">Synchronous read path</text>
+    <path d="M20 70 H72" class="edge-dashed"/>
+    <text x="82" y="74" class="body">Async refresh path</text>
+    <rect x="20" y="88" width="28" height="20" rx="4" fill="#2f6b25"/><text x="34" y="103" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">L1</text>
+    <text x="58" y="103" class="body">Pod-local cache</text>
+  </g>
+
+  <!-- Data flow summary -->
+  <g transform="translate(1038 790)">
+    <rect width="300" height="96" rx="10" fill="#ffffff" stroke="#ea7f22" stroke-width="1.5" filter="url(#shadow)"/>
+    <text x="150" y="26" text-anchor="middle" class="label">DATA FLOW SUMMARY</text>
+    <path d="M22 48 H88" class="edge"/>
+    <text x="100" y="52" class="tiny">Sync read - fast, served from memory</text>
+    <path d="M22 70 H88" class="edge-dashed"/>
+    <text x="100" y="74" class="tiny">Async refresh - updates snapshots</text>
+    <text x="22" y="90" class="tiny">RDAS keeps serving last-known-good data during outages.</text>
+  </g>
+
+  <!-- Deployment -->
+  <g transform="translate(302 900)">
+    <rect width="680" height="72" rx="9" fill="#ffffff" stroke="#64748b" stroke-dasharray="8 6" stroke-width="1.3"/>
+    <text x="340" y="20" text-anchor="middle" class="panel-title-blue">DEPLOYMENT &amp; INFRASTRUCTURE</text>
+    <g transform="translate(36 46)">
+      <circle cx="0" cy="0" r="19" fill="#2a69c7"/>
+      <path d="M0 -14 L13 -7 L13 7 L0 14 L-13 7 L-13 -7 Z M0 -14 V14 M-13 -7 L13 7 M13 -7 L-13 7" stroke="#fff" stroke-width="2" fill="none"/>
+      <text x="35" y="-4" class="small-label">Kubernetes</text><text x="35" y="12" class="tiny">Deployment + HPA</text>
+    </g>
+    <path d="M155 46 H205" class="edge"/>
+    <g transform="translate(238 46)">
+      <rect x="-17" y="-17" width="34" height="34" rx="5" fill="#2a69c7"/>
+      <path d="M-8 0 H8 M0 -8 V8" stroke="#fff" stroke-width="3"/>
+      <text x="32" y="-4" class="small-label">Service</text><text x="32" y="12" class="tiny">ClusterIP</text>
+    </g>
+    <path d="M335 46 H383" class="edge"/>
+    <g transform="translate(417 46)">
+      <rect x="-22" y="-16" width="44" height="32" rx="3" fill="none" stroke="#2a69c7" stroke-width="3"/>
+      <path d="M-13 -6 H13 M-13 4 H13" stroke="#2a69c7" stroke-width="3"/>
+      <text x="32" y="-4" class="small-label">ConfigMap</text><text x="32" y="12" class="tiny">Application config</text>
+    </g>
+    <path d="M535 46 H580" class="edge"/>
+    <g transform="translate(612 46)">
+      <path d="M-11 -4 v-8 a11 11 0 0 1 22 0 v8 M-17 -4 h34 v27 h-34 z" fill="#374151"/>
+      <text x="28" y="-4" class="small-label">Secret</text><text x="28" y="12" class="tiny">SOAP/Admin/Redis</text>
+    </g>
+  </g>
+</svg>

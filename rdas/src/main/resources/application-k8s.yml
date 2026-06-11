@@ -1,0 +1,13 @@
+# Kubernetes profile.
+#
+# Almost all runtime configuration is injected as environment variables from the
+# ConfigMap/Secret (RDAS_REDIS_ENABLED, REDIS_HOST, RDAS_SOAP_BASE_URL, ...), which
+# override the matching keys in application.yml. This file only pins the few things
+# that are intrinsic to running under Kubernetes.
+spring:
+  data.redis:
+    password: ${REDIS_PASSWORD:}
+
+logging:
+  level:
+    com.loop.dfs.rdas: INFO

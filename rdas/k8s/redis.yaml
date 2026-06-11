@@ -1,0 +1,52 @@
+# Single-replica Redis for the shared L2 snapshot cache + refresh lock.
+# For production resilience, replace with a managed Redis or a Redis Sentinel/Cluster
+# Helm chart; RDAS treats Redis as a best-effort accelerator and degrades gracefully
+# if it is briefly unavailable.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rdas-redis
+  namespace: rdas
+  labels:
+    app: rdas-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rdas-redis
+  template:
+    metadata:
+      labels:
+        app: rdas-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "192Mi"
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rdas-redis
+  namespace: rdas
+spec:
+  type: ClusterIP
+  selector:
+    app: rdas-redis
+  ports:
+    - port: 6379
+      targetPort: 6379

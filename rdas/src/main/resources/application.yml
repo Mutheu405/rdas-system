@@ -1,0 +1,101 @@
+spring:
+  application:
+    name: rdas
+  # Spring Data web pagination guard-rails (applies to all Pageable endpoints).
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+        one-indexed-parameters: false
+  # Redis connection (only actually used when rdas.redis.enabled=true).
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    timeout: 2s
+
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+# ---- RDAS application configuration ----
+rdas:
+  admin:
+    # Protect the /api/v1/admin/** endpoints. Override with a strong secret via
+    # RDAS_ADMIN_API_KEY env-var (injected from a Kubernetes Secret in production).
+    api-key: ${RDAS_ADMIN_API_KEY:changeme-local-dev}
+  soap:
+    # Live upstream by default; overridden to the WireMock stub in the docker profile.
+    base-url: ${RDAS_SOAP_BASE_URL:http://webservices.oorsprong.org/websamples.countryinfo/CountryInfoService.wso}
+    connect-timeout: PT5S
+    read-timeout: PT15S
+  redis:
+    enabled: ${RDAS_REDIS_ENABLED:false}
+  refresh:
+    # How often to re-pull the full dataset from upstream. Country reference data
+    # changes rarely, so daily is ample; lower it if you need fresher data.
+    interval-ms: ${RDAS_REFRESH_INTERVAL_MS:86400000}   # 24h
+    lock-ttl: PT2M
+  cache:
+    l1-ttl: PT1H            # Caffeine entry TTL (safety net; primary eviction is on refresh)
+    l1-max-size: 10000
+    l2-ttl: PT48H           # Redis snapshot TTL (survives a missed refresh window)
+    stale-after: PT26H      # snapshot considered stale (reported to clients) once older than this
+
+# ---- Resilience4j: protects the refresh path from a slow/failing upstream ----
+resilience4j:
+  circuitbreaker:
+    instances:
+      countryInfoSoap:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+  retry:
+    instances:
+      countryInfoSoap:
+        max-attempts: 3
+        wait-duration: 2s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+
+# ---- Observability ----
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+      group:
+        readiness:
+          include: readinessState,referenceData
+  health:
+    redis:
+      # Only health-check Redis when we actually depend on it.
+      enabled: ${RDAS_REDIS_ENABLED:false}
+  metrics:
+    tags:
+      application: rdas
+
+# ---- API docs ----
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  pattern:
+    # Surface the correlation id on every log line.
+    level: "%5p [${spring.application.name:rdas},%X{correlationId:-}]"

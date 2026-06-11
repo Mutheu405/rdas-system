@@ -1,0 +1,29 @@
+# Default-deny ingress to RDAS pods, allowing only the ingress controller and
+# Prometheus. Egress is left open here for upstream SOAP + DNS; lock it down
+# further per your cluster's egress model.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rdas-allow
+  namespace: rdas
+spec:
+  podSelector:
+    matchLabels:
+      app: rdas
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8080

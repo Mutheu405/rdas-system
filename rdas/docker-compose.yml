@@ -1,0 +1,41 @@
+# Full offline stack: RDAS + Redis (L2 cache) + WireMock (stub CountryInfo SOAP service).
+# Usage: docker compose up --build   then open http://localhost:8080/swagger-ui.html
+services:
+  wiremock:
+    image: wiremock/wiremock:3.9.2
+    command: ["--verbose", "--global-response-templating"]
+    volumes:
+      - ./mock/wiremock:/home/wiremock
+    ports:
+      - "8081:8080"   # exposed for inspection; RDAS reaches it in-network as http://wiremock:8080
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rdas:
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+      wiremock:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s

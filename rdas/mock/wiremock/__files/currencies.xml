@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <ListOfCurrenciesByNameResponse xmlns="http://www.oorsprong.org/websamples.countryinfo">
+      <ListOfCurrenciesByNameResult>
+        <tCurrency><sISOCode>EUR</sISOCode><sName>Euro</sName></tCurrency>
+        <tCurrency><sISOCode>GBP</sISOCode><sName>Pound Sterling</sName></tCurrency>
+        <tCurrency><sISOCode>KES</sISOCode><sName>Kenyan Shilling</sName></tCurrency>
+        <tCurrency><sISOCode>TZS</sISOCode><sName>Tanzanian Shilling</sName></tCurrency>
+        <tCurrency><sISOCode>UGX</sISOCode><sName>Ugandan Shilling</sName></tCurrency>
+        <tCurrency><sISOCode>USD</sISOCode><sName>US Dollar</sName></tCurrency>
+      </ListOfCurrenciesByNameResult>
+    </ListOfCurrenciesByNameResponse>
+  </soap:Body>
+</soap:Envelope>

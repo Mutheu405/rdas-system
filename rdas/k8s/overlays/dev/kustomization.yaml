@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Dev overlay: single-replica, no Redis, WireMock SOAP stub, short refresh.
+# Apply with: kubectl apply -k k8s/overlays/dev
+namespace: rdas-dev
+
+resources:
+  - ../..
+
+patches:
+  - path: deployment-patch.yaml
+    target:
+      kind: Deployment
+      name: rdas
+  - path: configmap-patch.yaml
+    target:
+      kind: ConfigMap
+      name: rdas-config
+
+# Dev uses a local or CI-built image; tag pinned per build
+images:
+  - name: ghcr.io/loop-dfs/rdas
+    newTag: dev

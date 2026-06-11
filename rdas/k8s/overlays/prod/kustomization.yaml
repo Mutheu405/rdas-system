@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Production overlay: 3 replicas, Redis enabled, live SOAP endpoint, TLS.
+# Apply with: kubectl apply -k k8s/overlays/prod
+namespace: rdas
+
+resources:
+  - ../..
+
+patches:
+  - path: deployment-patch.yaml
+    target:
+      kind: Deployment
+      name: rdas
+
+# Pin the production release image tag here before each rollout
+images:
+  - name: ghcr.io/loop-dfs/rdas
+    newTag: "1.0.0"

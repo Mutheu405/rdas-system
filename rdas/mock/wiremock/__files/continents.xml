@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <ListOfContinentsByNameResponse xmlns="http://www.oorsprong.org/websamples.countryinfo">
+      <ListOfContinentsByNameResult>
+        <tContinent><sCode>AF</sCode><sName>Africa</sName></tContinent>
+        <tContinent><sCode>EU</sCode><sName>Europe</sName></tContinent>
+        <tContinent><sCode>NAM</sCode><sName>North America</sName></tContinent>
+      </ListOfContinentsByNameResult>
+    </ListOfContinentsByNameResponse>
+  </soap:Body>
+</soap:Envelope>

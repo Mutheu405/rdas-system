@@ -1,0 +1,15 @@
+# Profile used by docker-compose: Redis enabled, SOAP pointed at the WireMock stub
+# so the whole stack runs offline with no dependency on the public endpoint.
+rdas:
+  soap:
+    base-url: http://wiremock:8080/ws/CountryInfoService.wso
+  redis:
+    enabled: true
+  refresh:
+    # Refresh frequently in the demo so reviewers see the cycle without waiting a day.
+    interval-ms: 300000   # 5 min
+
+spring:
+  data.redis:
+    host: redis
+    port: 6379

@@ -1,0 +1,41 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rdas
+  namespace: rdas
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # Block the admin path at the edge; it should only be reachable internally.
+    nginx.ingress.kubernetes.io/server-snippet: |
+      location ~* "/api/v1/admin" { deny all; return 403; }
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - rdas.example.com
+      secretName: rdas-tls
+  rules:
+    - host: rdas.example.com
+      http:
+        paths:
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: rdas
+                port:
+                  number: 80
+          - path: /swagger-ui
+            pathType: Prefix
+            backend:
+              service:
+                name: rdas
+                port:
+                  number: 80
+          - path: /v3/api-docs
+            pathType: Prefix
+            backend:
+              service:
+                name: rdas
+                port:
+                  number: 80

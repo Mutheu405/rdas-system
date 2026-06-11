@@ -1,0 +1,15 @@
+{
+  "priority": 2,
+  "request": {
+    "method": "POST",
+    "urlPath": "/ws/CountryInfoService.wso",
+    "bodyPatterns": [
+      { "contains": "ListOfContinentsByName" }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "text/xml; charset=utf-8" },
+    "bodyFileName": "continents.xml"
+  }
+}
